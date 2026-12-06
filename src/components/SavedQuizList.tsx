@@ -16,6 +16,8 @@ interface SavedQuizListProps {
   onStartOver: (quiz: SavedQuiz) => void
   /** Edit the quiz's JSON or plain-text questions. */
   onEdit: (quiz: SavedQuiz) => void
+  /** Share the quiz via encrypted link or file. */
+  onShare: (quiz: SavedQuiz) => void
   onViewResults: (quiz: SavedQuiz) => void
   onRename: (quiz: SavedQuiz, name: string) => void
   onDelete: (quiz: SavedQuiz) => void
@@ -31,6 +33,7 @@ export function SavedQuizList({
   onResume,
   onStartOver,
   onEdit,
+  onShare,
   onViewResults,
   onRename,
   onDelete,
@@ -96,6 +99,7 @@ export function SavedQuizList({
                 onPrimary={() => (status === 'in-progress' ? onResume(quiz) : onStart(quiz))}
                 onStartOver={() => setPendingStartOver(quiz)}
                 onEdit={() => onEdit(quiz)}
+                onShare={() => onShare(quiz)}
                 onViewResults={() => onViewResults(quiz)}
                 onRename={() => setPendingRename(quiz)}
                 onDelete={() => setPendingDelete(quiz)}

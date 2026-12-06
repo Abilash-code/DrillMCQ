@@ -17,6 +17,8 @@ import { SavedQuizList } from './components/SavedQuizList'
 import { SavedQuizEditor } from './components/SavedQuizEditor'
 import { SaveQuizPanel } from './components/SaveQuizPanel'
 import { SettingsDialog } from './components/SettingsDialog'
+import { SharedQuizModal } from './components/SharedQuizModal'
+import { ShareQuizDialog } from './components/ShareQuizDialog'
 import { StepIndicator } from './components/StepIndicator'
 import { useAI } from './hooks/useAI'
 import { useAppearance } from './hooks/useAppearance'
@@ -40,6 +42,7 @@ import {
   sortAttemptsByRecency,
 } from './utils/library'
 import { countAnswered, isMultiAnswer, isQuestionLocked, isRevealed, pauseSession } from './utils/quiz'
+import { extractShareToken, parseShareToken, type ParsedShareSource } from './utils/share'
 
 /** How many entries the home dashboard's "recent results" strip shows. */
 const RECENT_RESULTS_LIMIT = 5
@@ -83,11 +86,42 @@ export default function App() {
   const [soundSupported] = useState(isSoundSupported)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
+  const [sharingTarget, setSharingTarget] = useState<{
+    name: string
+    questions: QuizQuestion[]
+  } | null>(null)
+  const [incomingShare, setIncomingShare] = useState<ParsedShareSource | null>(null)
 
   const { session } = quiz
   const { resetQuiz } = quiz
   const { saveProgress, completeProgress, refresh: refreshLibrary } = library
   const { recordSession, refresh: refreshHistory } = history
+
+  // Detect incoming `#share=...` links on mount and hashchange without
+  // overwriting anything in localStorage until the recipient confirms.
+  useEffect(() => {
+    let cancelled = false
+    const checkHash = () => {
+      const token = extractShareToken(window.location.hash)
+      if (!token) return
+      void parseShareToken(token).then((parsed) => {
+        if (!cancelled) setIncomingShare(parsed)
+      })
+    }
+    checkHash()
+    window.addEventListener('hashchange', checkHash)
+    return () => {
+      cancelled = true
+      window.removeEventListener('hashchange', checkHash)
+    }
+  }, [])
+
+  const clearIncomingShare = useCallback(() => {
+    setIncomingShare(null)
+    if (extractShareToken(window.location.hash) !== null) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    }
+  }, [])
 
   // Mirror an in-progress run onto its saved quiz so the library can show it
   // as "In progress" and resume it later.
@@ -336,6 +370,41 @@ export default function App() {
         />
       )}
       {aiSettingsOpen && <AISettings ai={ai} onClose={() => setAiSettingsOpen(false)} />}
+      {sharingTarget !== null && (
+        <ShareQuizDialog
+          quizName={sharingTarget.name}
+          questions={sharingTarget.questions}
+          onClose={() => setSharingTarget(null)}
+        />
+      )}
+      {incomingShare !== null && (
+        <SharedQuizModal
+          source={incomingShare}
+          findDuplicate={library.findSavedDuplicate}
+          storageAvailable={storageAvailable}
+          onSaveAndStart={(name, questions) => {
+            playSound('save')
+            const saved = library.saveQuiz(name, questions)
+            clearIncomingShare()
+            openSetup(saved.questions, saved)
+          }}
+          onSaveToLibrary={(name, questions) => {
+            playSound('save')
+            library.saveQuiz(name, questions)
+            clearIncomingShare()
+            navigate('library')
+          }}
+          onStartWithoutSaving={(questions) => {
+            clearIncomingShare()
+            openSetup(questions, null)
+          }}
+          onOpenExisting={(saved) => {
+            clearIncomingShare()
+            openSetup(saved.questions, saved)
+          }}
+          onDismiss={clearIncomingShare}
+        />
+      )}
       {/* Last, so it covers the settings dialogs too — an AI request started
           from one of them must not be interrupted by closing it. */}
       {ai.active !== null && BLOCKING_AI_KINDS.has(ai.active.kind) && (
@@ -416,6 +485,9 @@ export default function App() {
             backLabel={view === 'results' ? 'Results' : 'Quiz Library'}
             onRetake={() => openSetup(historyQuiz.questions, historyQuiz)}
             onEdit={() => setEditingQuizId(historyQuiz.id)}
+            onShare={() =>
+              setSharingTarget({ name: historyQuiz.name, questions: historyQuiz.questions })
+            }
             onReview={setReviewAttempt}
             onDeleteAttempt={handleDeleteAttempt}
           />
@@ -465,6 +537,12 @@ export default function App() {
                   }}
                   onUpdate={(quizId) => setPendingQuiz(library.updateQuiz(quizId, pendingQuestions))}
                   onEdit={pendingQuiz ? () => setEditingQuizId(pendingQuiz.id) : undefined}
+                  onShare={() =>
+                    setSharingTarget({
+                      name: pendingQuiz?.name ?? 'Shared quiz',
+                      questions: pendingQuestions,
+                    })
+                  }
                 />
                 <AIVerificationPanel
                   questions={pendingQuestions}
@@ -503,6 +581,7 @@ export default function App() {
             onResume={handleResume}
             onStartOver={handleStartOver}
             onEdit={(saved) => setEditingQuizId(saved.id)}
+            onShare={(saved) => setSharingTarget({ name: saved.name, questions: saved.questions })}
             onViewResults={(saved) => setHistoryQuizId(saved.id)}
             onRename={handleRename}
             onDelete={handleDeleteQuiz}

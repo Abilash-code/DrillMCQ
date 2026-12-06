@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { UseAI } from '../hooks/useAI'
 import type { QuizQuestion } from '../types/quiz'
 import { JsonUploader } from './JsonUploader'
+import { ShareFileUploader } from './ShareFileUploader'
 import { TextUploader } from './TextUploader'
 
 interface QuizImporterProps {
@@ -18,13 +19,15 @@ interface QuizImporterProps {
   submitLabel?: string
   /** Hide the sample-quiz shortcut on the JSON tab. */
   hideSample?: boolean
+  /** Hide the share-file tab (used when editing an existing saved quiz). */
+  hideShareFile?: boolean
   heading?: string
   subheading?: string
 }
 
-export type ImportMode = 'text' | 'json'
+export type ImportMode = 'text' | 'json' | 'share-file'
 
-/** Tabbed quiz import: plain-text MCQ parsing or raw JSON. */
+/** Tabbed quiz import: plain-text MCQ parsing, raw JSON, or encrypted share file. */
 export function QuizImporter({
   onLoad,
   ai,
@@ -33,6 +36,7 @@ export function QuizImporter({
   initialJson,
   submitLabel,
   hideSample,
+  hideShareFile = false,
   heading = 'Paste your MCQ questions below',
   subheading = 'Nothing is uploaded — parsing happens in this browser.',
 }: QuizImporterProps) {
@@ -55,7 +59,7 @@ export function QuizImporter({
       <div
         role="tablist"
         aria-label="Import format"
-        className="inline-flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+        className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
       >
         <button
           type="button"
@@ -75,11 +79,22 @@ export function QuizImporter({
         >
           {'{ }'} JSON
         </button>
+        {!hideShareFile && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'share-file'}
+            onClick={() => setMode('share-file')}
+            className={tabClass(mode === 'share-file')}
+          >
+            🔒 Share file
+          </button>
+        )}
       </div>
 
       {mode === 'text' ? (
         <TextUploader onLoad={onLoad} ai={ai} initialText={initialText} submitLabel={submitLabel} />
-      ) : (
+      ) : mode === 'json' ? (
         <JsonUploader
           onLoad={onLoad}
           ai={ai}
@@ -87,6 +102,8 @@ export function QuizImporter({
           submitLabel={submitLabel}
           hideSample={hideSample}
         />
+      ) : (
+        <ShareFileUploader onLoad={(questions) => onLoad(questions)} />
       )}
     </div>
   )

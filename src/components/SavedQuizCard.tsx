@@ -13,6 +13,7 @@ interface SavedQuizCardProps {
   /** Restart from question 1, discarding an unfinished run. */
   onStartOver: () => void
   onEdit: () => void
+  onShare: () => void
   onViewResults: () => void
   onRename: () => void
   onDelete: () => void
@@ -50,6 +51,7 @@ export function SavedQuizCard({
   onPrimary,
   onStartOver,
   onEdit,
+  onShare,
   onViewResults,
   onRename,
   onDelete,
@@ -62,6 +64,7 @@ export function SavedQuizCard({
     // Only meaningful while a run is unfinished — otherwise the primary
     // button already starts from the beginning.
     ...(status === 'in-progress' ? [{ label: 'Start again', onSelect: onStartOver }] : []),
+    { label: 'Share quiz', onSelect: onShare },
     { label: 'Edit JSON / input', onSelect: onEdit },
     {
       label: 'View results',

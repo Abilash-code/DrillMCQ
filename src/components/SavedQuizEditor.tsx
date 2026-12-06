@@ -83,6 +83,7 @@ export function SavedQuizEditor({
           initialText={initialText}
           submitLabel="Save changes"
           hideSample
+          hideShareFile
           heading="Configure quiz questions"
           subheading="Switch between JSON (preserves IDs and all fields) and plain text."
           onLoad={handleLoad}

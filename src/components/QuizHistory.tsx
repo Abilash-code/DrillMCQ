@@ -13,6 +13,7 @@ interface QuizHistoryProps {
   backLabel?: string
   onRetake: () => void
   onEdit?: () => void
+  onShare?: () => void
   onReview: (attempt: QuizAttempt) => void
   onDeleteAttempt: (attempt: QuizAttempt) => void
 }
@@ -36,6 +37,7 @@ export function QuizHistory({
   backLabel = 'Quiz Library',
   onRetake,
   onEdit,
+  onShare,
   onReview,
   onDeleteAttempt,
 }: QuizHistoryProps) {
@@ -64,6 +66,15 @@ export function QuizHistory({
           <p className="text-sm text-slate-500 dark:text-slate-400">Results</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {onShare !== undefined && (
+            <button
+              type="button"
+              onClick={onShare}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            >
+              Share
+            </button>
+          )}
           {onEdit !== undefined && (
             <button
               type="button"
