@@ -30,7 +30,7 @@ import { useTheme } from './hooks/useTheme'
 import { useTimer } from './hooks/useTimer'
 import { PROVIDERS } from './services/ai/models'
 import { isSoundSupported, playSound } from './services/sound'
-import { isStorageAvailable } from './services/storage'
+import { isStorageAvailable, loadAutoPause, saveAutoPause } from './services/storage'
 import type { AIRequestKind } from './types/ai'
 import type { View } from './types/navigation'
 import type { QuizAttempt, QuizQuestion, QuizSession, SavedQuiz } from './types/quiz'
@@ -86,6 +86,7 @@ export default function App() {
   const [soundSupported] = useState(isSoundSupported)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
+  const [autoPause, setAutoPause] = useState<boolean>(loadAutoPause)
   const [sharingTarget, setSharingTarget] = useState<{
     name: string
     questions: QuizQuestion[]
@@ -122,6 +123,11 @@ export default function App() {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
     }
   }, [])
+
+  // Persist auto-pause timer preference.
+  useEffect(() => {
+    saveAutoPause(autoPause)
+  }, [autoPause])
 
   // Mirror an in-progress run onto its saved quiz so the library can show it
   // as "In progress" and resume it later.
@@ -356,6 +362,8 @@ export default function App() {
           sound={sound}
           onSoundChange={updateSound}
           soundSupported={soundSupported}
+          autoPause={autoPause}
+          onAutoPauseChange={setAutoPause}
           aiStatus={
             ai.ready
               ? `On · ${PROVIDERS[ai.config.provider].label} · ${ai.requestCount} request(s) this session.`
@@ -418,7 +426,12 @@ export default function App() {
   if (activeSession !== null) {
     return (
       <div className="min-h-screen">
-        <ActiveQuiz session={activeSession} quiz={quiz} onExit={handleExitQuiz} />
+        <ActiveQuiz
+          session={activeSession}
+          quiz={quiz}
+          autoPause={autoPause}
+          onExit={handleExitQuiz}
+        />
         {dialogs}
       </div>
     )
@@ -695,12 +708,14 @@ function FinishedQuiz({
 interface ActiveQuizProps {
   session: QuizSession
   quiz: ReturnType<typeof useQuiz>
+  autoPause: boolean
   onExit: () => void
 }
 
 /** The in-progress quiz view: compact bar, current question, fixed navigation. */
-function ActiveQuiz({ session, quiz, onExit }: ActiveQuizProps) {
+function ActiveQuiz({ session, quiz, autoPause, onExit }: ActiveQuizProps) {
   const { questions, currentIndex, answers, drafts } = session
+  const { pauseActive, resumeActive } = quiz
   const question = questions[currentIndex]
   const isLast = currentIndex === questions.length - 1
   const answeredCount = countAnswered(questions, answers, drafts)
@@ -715,6 +730,40 @@ function ActiveQuiz({ session, quiz, onExit }: ActiveQuizProps) {
   const hasSelection = multi
     ? (answers[question.id] ?? drafts[question.id] ?? []).length > 0
     : answers[question.id] !== undefined
+
+  // Auto-pause when PC is locked / device sleeps / tab is hidden (if enabled),
+  // and resume from the exact paused moment when the user returns.
+  useEffect(() => {
+    if (!autoPause) {
+      if (session.pausedAt !== undefined) resumeActive()
+      return
+    }
+    if (document.visibilityState === 'hidden') {
+      pauseActive()
+    } else if (session.pausedAt !== undefined) {
+      resumeActive()
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') pauseActive()
+      else resumeActive()
+    }
+    const onPauseSignal = () => pauseActive()
+    const onResumeSignal = () => {
+      if (document.visibilityState === 'visible') resumeActive()
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPauseSignal)
+    document.addEventListener('freeze', onPauseSignal)
+    document.addEventListener('resume', onResumeSignal)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPauseSignal)
+      document.removeEventListener('freeze', onPauseSignal)
+      document.removeEventListener('resume', onResumeSignal)
+    }
+  }, [autoPause, session.pausedAt, pauseActive, resumeActive])
 
   const remaining = useTimer(
     session.resumedAt ?? session.startedAt,

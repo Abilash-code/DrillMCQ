@@ -314,6 +314,19 @@ export function pauseSession(session: QuizSession, now = Date.now()): QuizSessio
   }
 }
 
+/**
+ * Resume a paused active session, anchoring a fresh active segment at `now`
+ * while preserving the frozen `elapsedMs` accumulated prior to the pause.
+ */
+export function resumeActiveSession(session: QuizSession, now = Date.now()): QuizSession {
+  if (session.status !== 'active' || session.pausedAt === undefined) return session
+  return {
+    ...session,
+    resumedAt: now,
+    pausedAt: undefined,
+  }
+}
+
 /** Format seconds as m:ss (or h:mm:ss above one hour). */
 export function formatTime(totalSeconds: number): string {
   const s = Math.max(0, totalSeconds)

@@ -23,6 +23,9 @@ interface SettingsDialogProps {
   onSoundChange: (patch: Partial<SoundPrefs>) => void
   /** False when the browser has no Web Audio API. */
   soundSupported: boolean
+  /** Whether the quiz timer pauses automatically when the PC is locked or tab hidden. */
+  autoPause: boolean
+  onAutoPauseChange: (enabled: boolean) => void
   /** One line describing the assistant's current state. */
   aiStatus: string
   onOpenAI: () => void
@@ -55,6 +58,8 @@ export function SettingsDialog({
   sound,
   onSoundChange,
   soundSupported,
+  autoPause,
+  onAutoPauseChange,
   aiStatus,
   onOpenAI,
   storageAvailable,
@@ -65,6 +70,7 @@ export function SettingsDialog({
   const backgroundLabelId = useId()
   const sizeLabelId = useId()
   const soundLabelId = useId()
+  const autoPauseLabelId = useId()
 
   return (
     <Modal labelledBy={titleId} onClose={onClose}>
@@ -225,6 +231,39 @@ export function SettingsDialog({
                   onClick={() => onSoundChange({ enabled: option.value })}
                   aria-pressed={active}
                   className={`${SEGMENT} ${active ? SEGMENT_ON : SEGMENT_OFF} disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+          <h3 id={autoPauseLabelId} className="text-sm font-semibold">
+            ⏱ Auto-pause timer
+          </h3>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Pause the quiz timer automatically when you lock your PC, sleep your device, or leave
+            this tab.
+          </p>
+          <div
+            role="group"
+            aria-labelledby={autoPauseLabelId}
+            className="mt-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60"
+          >
+            {[
+              { value: true, label: 'On' },
+              { value: false, label: 'Off' },
+            ].map((option) => {
+              const active = autoPause === option.value
+              return (
+                <button
+                  key={option.label}
+                  type="button"
+                  onClick={() => onAutoPauseChange(option.value)}
+                  aria-pressed={active}
+                  className={`${SEGMENT} ${active ? SEGMENT_ON : SEGMENT_OFF}`}
                 >
                   {option.label}
                 </button>

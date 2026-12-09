@@ -15,6 +15,7 @@ import {
   pauseSession,
   questionsNeededToPass,
   questionsToMcqText,
+  resumeActiveSession,
   toggleOption,
 } from './quiz'
 import { parseMcqText } from './parseMcqText'
@@ -199,8 +200,12 @@ describe('timer pause and elapsed time', () => {
     // Time advancing while paused does not increase elapsedMs.
     expect(getElapsedMs(paused, 1_000_000)).toBe(15_000)
 
-    const resumed: QuizSession = { ...paused, pausedAt: undefined, resumedAt: 1_000_000 }
+    const resumed = resumeActiveSession(paused, 1_000_000)
+    expect(resumed.pausedAt).toBeUndefined()
+    expect(resumed.resumedAt).toBe(1_000_000)
     expect(getElapsedMs(resumed, 1_020_000)).toBe(35_000)
+    // Calling resume on an unpaused or finished session is a no-op.
+    expect(resumeActiveSession(resumed, 2_000_000)).toBe(resumed)
   })
 })
 

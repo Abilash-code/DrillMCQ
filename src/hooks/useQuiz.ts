@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { QuizQuestion, QuizSession, QuizSettings } from '../types/quiz'
 import { clearSession, createId, loadSession, saveSession } from '../services/storage'
 import { buildSession } from '../utils/library'
-import { commitDrafts, getElapsedMs, isMultiAnswer, toggleOption } from '../utils/quiz'
+import { commitDrafts, getElapsedMs, isMultiAnswer, pauseSession, resumeActiveSession, toggleOption } from '../utils/quiz'
 
 interface StartOptions {
   /** Set when the run comes from a saved quiz, so the attempt can be filed. */
@@ -163,6 +163,16 @@ export function useQuiz() {
     )
   }, [])
 
+  /** Freeze active elapsed time while the user is away (PC lock / hidden tab). */
+  const pauseActive = useCallback(() => {
+    setSession((s) => (s ? pauseSession(s) : s))
+  }, [])
+
+  /** Resume a paused active session when the user returns to the tab. */
+  const resumeActive = useCallback(() => {
+    setSession((s) => (s ? resumeActiveSession(s) : s))
+  }, [])
+
   /** Abandon the session entirely and return to the setup screen. */
   const resetQuiz = useCallback(() => {
     setSession(null)
@@ -180,6 +190,8 @@ export function useQuiz() {
     previous,
     finishQuiz,
     retryQuiz,
+    pauseActive,
+    resumeActive,
     resetQuiz,
   }
 }

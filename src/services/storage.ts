@@ -42,6 +42,12 @@ const APPEARANCE_KEY = 'drillmcq_appearance.v1'
 const SOUND_KEY = 'drillmcq_sound.v1'
 
 /**
+ * Whether an active quiz timer pauses automatically when the tab is hidden or
+ * the device is locked. Own key so `migrate()` needs no version bump.
+ */
+const AUTO_PAUSE_KEY = 'drillmcq_auto_pause.v1'
+
+/**
  * AI assistant preferences and, only ever on explicit opt-in, the user's API
  * key. Two keys rather than one object on purpose: clearing the key must never
  * rewrite preferences, and nothing that dumps the preferences object can carry
@@ -723,6 +729,23 @@ export function loadSoundPrefs(): SoundPrefs {
 export function saveSoundPrefs(prefs: SoundPrefs): void {
   migrate()
   writeJson(SOUND_KEY, prefs)
+}
+
+// ---------------------------------------------------------------------------
+// Auto-pause timer
+// ---------------------------------------------------------------------------
+
+export function loadAutoPause(): boolean {
+  migrate()
+  const raw = readRaw(AUTO_PAUSE_KEY)
+  if (raw === 'false') return false
+  if (raw === 'true') return true
+  return true
+}
+
+export function saveAutoPause(enabled: boolean): void {
+  migrate()
+  writeRaw(AUTO_PAUSE_KEY, enabled ? 'true' : 'false')
 }
 
 // ---------------------------------------------------------------------------

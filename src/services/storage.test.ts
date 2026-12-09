@@ -14,6 +14,7 @@ import {
   loadAIKey,
   loadAppearance,
   loadAttempts,
+  loadAutoPause,
   loadSavedQuizzes,
   loadSession,
   loadSoundPrefs,
@@ -23,6 +24,7 @@ import {
   saveAIConfig,
   saveAIKey,
   saveAppearance,
+  saveAutoPause,
   saveSession,
   saveSoundPrefs,
   saveTheme,
@@ -692,5 +694,20 @@ describe('AI key', () => {
     storage.full = true
     expect(() => saveAIKey('sk-test-123')).not.toThrow()
     expect(() => saveAIConfig(defaultAIConfig())).not.toThrow()
+  })
+})
+
+describe('auto-pause preference', () => {
+  it('defaults to enabled when unset or invalid', () => {
+    expect(loadAutoPause()).toBe(true)
+    storage.setItem('drillmcq_auto_pause.v1', 'garbage')
+    expect(loadAutoPause()).toBe(true)
+  })
+
+  it('round-trips false and true', () => {
+    saveAutoPause(false)
+    expect(loadAutoPause()).toBe(false)
+    saveAutoPause(true)
+    expect(loadAutoPause()).toBe(true)
   })
 })
